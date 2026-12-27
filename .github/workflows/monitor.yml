@@ -25,6 +25,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Parse ticket request
+        run: node request-parser.js
+
       - name: Monitor Star Cineplex
         env:
           NTFY_TOPIC: \${{ secrets.NTFY_TOPIC }}
@@ -35,7 +38,7 @@ jobs:
           const fs = require('fs');
           const crypto = require('crypto');
 
-          const config = JSON.parse(fs.readFileSync('config.json', 'utf8'));
+          const config = JSON.parse(fs.readFileSync('generated-config.json', 'utf8'));
 
           if (config.enabled !== true) {
             console.log('Monitor disabled in config.json.');
