@@ -1,0 +1,319 @@
+name: Cineplex Seat Monitor
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "2-58/5 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cineplex-seat-monitor
+  cancel-in-progress: true
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Monitor Star Cineplex
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+
+          const config = JSON.parse(
+            fs.readFileSync('config.json', 'utf8')
+          );
+
+          const NTFY_TOPIC = process.env.NTFY_TOPIC;
+
+          const API = 'https://api.kichole.com';
+
+          const sleep = ms =>
+            new Promise(resolve => setTimeout(resolve, ms));
+
+          async function getJson(url) {
+            const res = await fetch(url);
+
+            if (!res.ok) {
+              throw new Error(`HTTP ${res.status}: ${url}`);
+            }
+
+            return res.json();
+          }
+
+          function unrestricted(list) {
+            return !Array.isArray(list) || list.length === 0;
+          }
+
+          function matchesAny(value, preferences) {
+            if (unrestricted(preferences)) return true;
+
+            return preferences.some(pref =>
+              String(value).toLowerCase() ===
+              String(pref).toLowerCase()
+            );
+          }
+
+          function parseTime(time) {
+            const [h, m] = String(time).split(':').map(Number);
+            return h * 60 + m;
+          }
+
+          function chooseSeats(seats) {
+            const available = seats
+              .filter(s =>
+                String(s.status).toLowerCase() === 'available'
+              )
+              .sort((a, b) => {
+                if (a.row !== b.row) {
+                  return a.row.localeCompare(b.row);
+                }
+                return a.column - b.column;
+              });
+
+            // 1. Exact seat combinations in the user's priority order
+            if (Array.isArray(config.seatPreferences)) {
+              for (const preference of config.seatPreferences) {
+                const wanted = available.filter(s =>
+                  preference.includes(s.label)
+                );
+
+                if (wanted.length === preference.length) {
+                  return {
+                    type: 'exact',
+                    seats: preference
+                  };
+                }
+              }
+            }
+
+            // 2. Optional adjacent-seat fallback
+            if (config.allowAnyAdjacentSeats === true) {
+              const count = Number(config.seatsToHold || 2);
+
+              const rows = [...new Set(
+                available.map(s => s.row)
+              )];
+
+              for (const row of rows) {
+                const rowSeats = available
+                  .filter(s => s.row === row)
+                  .sort((a, b) => a.column - b.column);
+
+                for (let i = 0; i <= rowSeats.length - count; i++) {
+                  const group = rowSeats.slice(i, i + count);
+
+                  const adjacent = group.every((s, index) =>
+                    index === 0 ||
+                    s.column === group[index - 1].column + 1
+                  );
+
+                  if (adjacent) {
+                    return {
+                      type: 'adjacent',
+                      seats: group.map(s => s.label)
+                    };
+                  }
+                }
+              }
+            }
+
+            return null;
+          }
+
+          async function notify(title, message) {
+            const res = await fetch(
+              `https://ntfy.sh/${encodeURIComponent(NTFY_TOPIC)}`,
+              {
+                method: 'POST',
+                headers: {
+                  'Title': title,
+                  'Priority': 'urgent',
+                  'Tags': 'cinema,ticket'
+                },
+                body: message
+              }
+            );
+
+            if (!res.ok) {
+              throw new Error(`ntfy HTTP ${res.status}`);
+            }
+          }
+
+          async function check() {
+            const [
+              venuesData,
+              moviesData,
+              shows
+            ] = await Promise.all([
+              getJson(`${API}/catalog/api/venues`),
+              getJson(`${API}/catalog/api/movies`),
+              getJson(`${API}/inventory/api/shows`)
+            ]);
+
+            const venues = Array.isArray(venuesData)
+              ? venuesData
+              : venuesData.data || venuesData.venues || [];
+
+            const movies = Array.isArray(moviesData)
+              ? moviesData
+              : moviesData.data || moviesData.movies || [];
+
+            const selectedVenues = venues.filter(v =>
+              matchesAny(
+                v.name?.en || v.name?.bn || v.name,
+                config.centers
+              )
+            );
+
+            const selectedMovies = movies.filter(m =>
+              matchesAny(
+                m.title?.en || m.title?.bn || m.title,
+                config.movies
+              )
+            );
+
+            const venueIds = new Set(
+              selectedVenues.map(v => v.id)
+            );
+
+            const movieIds = new Set(
+              selectedMovies.map(m => m.id)
+            );
+
+            const todayTargets = shows.filter(show => {
+              const time = parseTime(show.time);
+
+              const timeAllowed =
+                unrestricted(config.showtimes) ||
+                config.showtimes.some(t =>
+                  parseTime(t) === time
+                );
+
+              return (
+                venueIds.has(show.venueId) &&
+                movieIds.has(show.movieId) &&
+                matchesAny(show.date, config.dates) &&
+                timeAllowed &&
+                matchesAny(show.format, config.formats) &&
+                show.status === 'Selling'
+              );
+            });
+
+            // Preserve the user's configured priority.
+            todayTargets.sort((a, b) => {
+              const aShow = parseTime(a.time);
+              const bShow = parseTime(b.time);
+
+              if (!unrestricted(config.showtimes)) {
+                const ai = config.showtimes.findIndex(
+                  t => parseTime(t) === aShow
+                );
+                const bi = config.showtimes.findIndex(
+                  t => parseTime(t) === bShow
+                );
+
+                if (ai !== bi) return ai - bi;
+              }
+
+              return aShow - bShow;
+            });
+
+            for (const show of todayTargets) {
+              const availability = await getJson(
+                `${API}/inventory/api/shows/${show.id}/availability`
+              );
+
+              const selected = chooseSeats(
+                availability.seats || []
+              );
+
+              if (!selected) continue;
+
+              const venue = venues.find(
+                v => v.id === show.venueId
+              );
+
+              const movie = movies.find(
+                m => m.id === show.movieId
+              );
+
+              const title =
+                movie?.title?.en ||
+                movie?.title?.bn ||
+                'Movie';
+
+              const center =
+                venue?.name?.en ||
+                venue?.name?.bn ||
+                venue?.name ||
+                'Cinema';
+
+              const seatUrl =
+                `https://starcineplex.com/shows/${show.id}/seats`;
+
+              const message = [
+                `🎬 ${title}`,
+                `📍 ${center}`,
+                `📅 ${show.date}`,
+                `🕐 ${show.time} (${show.format})`,
+                `💺 ${selected.seats.join(' + ')}`,
+                `🎯 ${selected.type} preference matched`,
+                '',
+                seatUrl
+              ].join('\n');
+
+              await notify(
+                '🎟️ STAR Cineplex seat found!',
+                message
+              );
+
+              console.log(message);
+
+              return true;
+            }
+
+            return false;
+          }
+
+          (async () => {
+            const started = Date.now();
+            const runtime = 4 * 60 * 1000;
+
+            console.log('🎬 Monitor started');
+
+            while (Date.now() - started < runtime) {
+              try {
+                const found = await check();
+
+                if (found) {
+                  console.log('✅ Notification sent.');
+                  process.exit(0);
+                }
+
+                console.log(
+                  `[${new Date().toISOString()}] No match yet`
+                );
+
+              } catch (err) {
+                console.error('Monitor error:', err.message);
+              }
+
+              await sleep(10000);
+            }
+
+            console.log('Monitor window finished.');
+          })();
+          NODE
