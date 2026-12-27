@@ -1,20 +1,24 @@
 {
-  "centers": [
-    "Centrepoint, Uttara"
-  ],
-  "movies": [
-    "Avengers: Doomsday"
-  ],
-  "dates": [
-    "2026-12-28"
-  ],
-  "showtimes": [
-    "20:00"
-  ],
-  "formats": [
-    "3D"
-  ],
-  "seatPreferences": [],
-  "allowAnyAdjacentSeats": true,
-  "seatsToHold": 2
+  "enabled": false,
+
+  "centers": [],
+  "movies": [],
+  "dates": [],
+  "showtimes": [],
+  "formats": [],
+
+  "seatRules": {
+    "count": 2,
+    "exactGroups": [],
+    "ranges": [],
+    "preferredRows": [],
+    "position": "middle_block_edge",
+    "excludeExtremeSideBlocks": true,
+    "allowAnyAdjacent": false
+  },
+
+  "notifications": {
+    "showReleased": true,
+    "seatMatch": true
+  }
 }
