@@ -1,29 +1,10 @@
 {
-  "centers": [
-    "Centrepoint, Uttara",
-    "SKS Tower, Mohakhali"
-  ],
-  "movies": [
-    "Avengers: Doomsday"
-  ],
-  "dates": [
-    "2026-12-28"
-  ],
-  "showtimes": [
-    "20:00",
-    "19:55",
-    "19:30"
-  ],
-  "formats": [
-    "3D",
-    "2D"
-  ],
-  "seatPreferences": [
-    ["G14", "G15"],
-    ["F14", "F15"],
-    ["E14", "E15"],
-    ["G13", "G14"]
-  ],
+  "centers": [],
+  "movies": [],
+  "dates": [],
+  "showtimes": [],
+  "formats": [],
+  "seatPreferences": [],
   "allowAnyAdjacentSeats": false,
   "seatsToHold": 2
 }
