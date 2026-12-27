@@ -215,11 +215,13 @@ const anyAdjacent =
   /\bany adjacent\b/i.test(seatText);
 
 const position =
-  mentionsMiddle
-    ? 'middle_block_edge'
-    : anyAdjacent
-      ? 'any_adjacent'
-      : 'middle_block_edge';
+  preferredRows.length && anyAdjacent
+    ? 'preferred_rows_adjacent'
+    : mentionsMiddle
+      ? 'middle_block_edge'
+      : anyAdjacent
+        ? 'any_adjacent'
+        : 'middle_block_edge';
 
 const config = {
   enabled: true,
