@@ -1,10 +1,5 @@
-Write your Cineplex request here in normal language.
-
-Example:
-Centrepoint or SKS Tower
-Avengers: Doomsday
-Friday, 1 January 2027
-8:00 PM or 8:30 PM
-2 seats
-Prefer the middle rows, near the left/right edge of the middle seating block.
-Avoid extreme side/end seats.
+Cinema: Centrepoint
+Movie: Avengers: Doomsday
+Date: Friday, 1 January 2027
+Show: 4:50 PM
+Seats: K14+K15, otherwise K06+K07, otherwise G14 + G15, otherwise F14 + F15, otherwise E14 + E15
