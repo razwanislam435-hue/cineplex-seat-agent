@@ -394,6 +394,7 @@ async function saveState(env, state) {
 }
 
 async function monitor(env) {
+  console.log("Monitor execution started:", new Date().toISOString());
   const requestText = await (await fetch(REQUEST_URL, { cache: "no-store" })).text();
   const config = parseRequest(requestText);
   if (config.enabled !== true) return { ok: true, message: "disabled" };
@@ -487,7 +488,9 @@ async function monitor(env) {
     }
   }
 
-  return { ok: true, targets: targets.length, checkedAt: new Date().toISOString() };
+  const result = { ok: true, targets: targets.length, checkedAt: new Date().toISOString() };
+  console.log("Monitor execution completed:", JSON.stringify(result));
+  return result;
 }
 
 export default {
@@ -507,6 +510,7 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
+    console.log("CRON FIRED:", new Date().toISOString());
     ctx.waitUntil(monitor(env).catch((error) => console.error("Scheduled monitor error:", error)));
   }
 };
