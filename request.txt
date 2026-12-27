@@ -2,4 +2,4 @@ Cinema: Centrepoint
 Movie: Avengers: Doomsday
 Date: Friday, 1 January 2027
 Show: 4:50 PM
-Seats: K14 + K15, otherwise K06 + K07, otherwise I14 + I15, otherwise I06 + I07, otherwise H14 + H15, Otherwise H06 + H07 
+Seats: K14 + K15, otherwise K06 + K07, otherwise I14 + I15, otherwise I06 + I07, otherwise H14 + H15, Otherwise H06 + H07  
