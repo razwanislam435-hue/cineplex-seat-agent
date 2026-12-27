@@ -31,7 +31,7 @@ jobs:
       - name: Monitor Star Cineplex
         env:
           NTFY_TOPIC: \${{ secrets.NTFY_TOPIC }}
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: \${{ github.token }}
           GITHUB_REPOSITORY: \${{ github.repository }}
         run: |
           node <<'NODE'
