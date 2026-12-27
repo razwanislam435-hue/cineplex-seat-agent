@@ -276,7 +276,7 @@ jobs:
               ].join('\n');
 
               await notify(
-                '🎟️ STAR Cineplex seat found!',
+                'STAR Cineplex seat found!',
                 message
               );
 
