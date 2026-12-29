@@ -11,18 +11,31 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
-          curl --fail --silent --show-error \
-            -X POST "https://ntfy.sh/$NTFY_TOPIC" \
-            -H "Title: STAR Cineplex DEMO notification" \
-            -H "Priority: urgent" \
-            -H "Tags: cinema,ticket" \
-            -H "Click: https://starcineplex.com/" \
-            -H "Markdown: yes" \
-            -H "Content-Type: text/plain; charset=utf-8" \
-            --data-binary $'Movie: Avengers: Doomsday
-Cinema: Centrepoint, Uttara
-Date: 1 January 2027
-Show: 4:50 PM
-Seats: K14 + K15
-
-[OPEN DEMO LINK](https://starcineplex.com/)'
+          node <<'NODE'
+          const topic = process.env.NTFY_TOPIC;
+          if (!topic) throw new Error("Missing NTFY_TOPIC");
+          const url = "https://starcineplex.com/";
+          const body = [
+            "Movie: Avengers: Doomsday",
+            "Cinema: Centrepoint, Uttara",
+            "Date: 1 January 2027",
+            "Show: 4:50 PM",
+            "Seats: K14 + K15",
+            "",
+            "[OPEN DEMO LINK](" + url + ")"
+          ].join("\n");
+          const res = await fetch("https://ntfy.sh/" + encodeURIComponent(topic), {
+            method: "POST",
+            headers: {
+              "Title": "STAR Cineplex DEMO notification",
+              "Priority": "urgent",
+              "Tags": "cinema,ticket",
+              "Click": url,
+              "Markdown": "yes",
+              "Content-Type": "text/plain; charset=utf-8"
+            },
+            body
+          });
+          if (!res.ok) throw new Error("ntfy HTTP " + res.status + ": " + await res.text());
+          console.log("Demo notification sent:", await res.text());
+          NODE
