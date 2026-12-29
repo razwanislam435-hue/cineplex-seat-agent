@@ -24,6 +24,7 @@ jobs:
             "",
             "[OPEN DEMO LINK](" + url + ")"
           ].join("\n");
+          (async () => {
           const res = await fetch("https://ntfy.sh/" + encodeURIComponent(topic), {
             method: "POST",
             headers: {
@@ -38,4 +39,5 @@ jobs:
           });
           if (!res.ok) throw new Error("ntfy HTTP " + res.status + ": " + await res.text());
           console.log("Demo notification sent:", await res.text());
+          })();
           NODE
