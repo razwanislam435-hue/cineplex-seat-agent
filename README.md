@@ -12,3 +12,6 @@ Cloud monitoring agent for STAR Cineplex ticket/show/seat availability.
 The Cloudflare Worker watches show release + preferred seat availability and sends ntfy notifications.
 
 See `CLOUDFLARE-DEPLOY.md` for one-time setup.
+
+
+<!-- ntfy demo trigger -->
