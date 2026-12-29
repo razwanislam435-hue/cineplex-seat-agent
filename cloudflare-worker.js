@@ -363,7 +363,7 @@ async function sha256(text) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function notify(env, title, message) {
+async function notify(env, title, message, clickUrl) {
   if (!env.NTFY_TOPIC) throw new Error("Missing NTFY_TOPIC Worker secret.");
   const res = await fetch(`https://ntfy.sh/${encodeURIComponent(env.NTFY_TOPIC)}`, {
     method: "POST",
@@ -371,6 +371,8 @@ async function notify(env, title, message) {
       Title: title,
       Priority: "urgent",
       Tags: "cinema,ticket",
+      "Click": clickUrl,
+      "Markdown": "yes",
       "Content-Type": "text/plain; charset=utf-8"
     },
     body: message
@@ -455,8 +457,8 @@ async function monitor(env) {
         `Date: ${show.date}`,
         `Show: ${show.time} (${show.format || "N/A"})`,
         "",
-        seatUrl
-      ].join("\n"));
+        `[Open show / seats](${seatUrl})`
+      ].join("\n"), seatUrl);
       state.released[show.id] = new Date().toISOString();
       await saveState(env, state);
     }
@@ -475,8 +477,8 @@ async function monitor(env) {
         `Seats: ${selected.seats.join(" + ")}`,
         `Rule: ${selected.type}`,
         "",
-        seatUrl
-      ].join("\n"));
+        `[OPEN PREFERRED SEATS](${seatUrl})`
+      ].join("\n"), seatUrl);
       state.seatMatches[matchKey] = new Date().toISOString();
       const keys = Object.keys(state.seatMatches).sort((a, b) => new Date(state.seatMatches[b]) - new Date(state.seatMatches[a]));
       if (keys.length > 100) {
