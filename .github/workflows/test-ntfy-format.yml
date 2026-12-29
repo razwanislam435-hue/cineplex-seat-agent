@@ -1,0 +1,28 @@
+name: Test ntfy notification format
+
+on:
+  push:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send demo notification
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          curl --fail --silent --show-error \
+            -X POST "https://ntfy.sh/$NTFY_TOPIC" \
+            -H "Title: STAR Cineplex DEMO notification" \
+            -H "Priority: urgent" \
+            -H "Tags: cinema,ticket" \
+            -H "Click: https://starcineplex.com/" \
+            -H "Markdown: yes" \
+            -H "Content-Type: text/plain; charset=utf-8" \
+            --data-binary $'Movie: Avengers: Doomsday
+Cinema: Centrepoint, Uttara
+Date: 1 January 2027
+Show: 4:50 PM
+Seats: K14 + K15
+
+[OPEN DEMO LINK](https://starcineplex.com/)'
